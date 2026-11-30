@@ -13,7 +13,7 @@ import type { PushSender } from "#/push/types";
 import { UnavailablePushSender } from "#/push/unavailable";
 import { ApiError } from "#/api/errors";
 import type { PushConfig } from "#/api/schemas";
-import { env, hasApnsCredentials, pushRouting } from "#/env";
+import { env, hasApnsCredentials, pushRouting, relayNeedsIdentitySecret } from "#/env";
 import { relayIdentitySeed } from "#/services/settings";
 
 let sender: PushSender | null = null;
@@ -62,7 +62,9 @@ export function pushSender(): PushSender {
 
   if (nothingConfigured && env.NODE_ENV === "production") {
     console.warn(
-      "[push] neither APNS_* nor PUSH_RELAY_URL is configured in production — pokes will be recorded but never delivered",
+      relayNeedsIdentitySecret
+        ? "[push] set PUSH_RELAY_IDENTITY_SECRET (openssl rand -base64 48) to deliver through the Jolt relay — until then pokes are recorded but never delivered"
+        : "[push] neither APNS_* nor PUSH_RELAY_URL is configured in production — pokes will be recorded but never delivered",
     );
   }
 

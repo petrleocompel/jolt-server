@@ -49,12 +49,11 @@ function optionalNonEmpty<T extends z.ZodType<unknown, string>>(schema: T) {
 }
 
 /**
- * The public Jolt push relay, used when `PUSH_RELAY_URL` is not set. There is
- * no public relay yet, so there is no default: a server without APNs
- * credentials or a relay URL logs pushes instead of sending them. When the
- * relay has its domain, this is the one line to change.
+ * The public Jolt push relay, used when `PUSH_RELAY_URL` is not set — in
+ * production only, and only once the server can keep its relay identity
+ * sealed (see `defaultRelayUrl`).
  */
-export const DEFAULT_PUSH_RELAY_URL: string | undefined = undefined;
+export const DEFAULT_PUSH_RELAY_URL = "https://relay.joltremote.eu/";
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -82,9 +81,10 @@ const envSchema = z.object({
   /**
    * The push relay (see docs/self-hosting/push-notifications): lets this
    * server push to the official app builds without Apple credentials of its
-   * own. Unset `PUSH_RELAY_ENABLED` uses it whenever there are no APNs
-   * credentials and a relay URL is known; `true` prefers it even when there
-   * are, `false` never contacts it.
+   * own. Unset, the URL is the public Jolt relay (`DEFAULT_PUSH_RELAY_URL`)
+   * in production. Unset `PUSH_RELAY_ENABLED` uses the relay whenever there
+   * are no APNs credentials; `true` prefers it even when there are, `false`
+   * never contacts it.
    */
   /**
    * http is allowed only outside production — bearer JWTs and relay tokens
@@ -166,10 +166,33 @@ export const env = envSchema.parse(process.env);
 export const hasApnsCredentials =
   Boolean(env.APNS_KEY_ID) && Boolean(env.APNS_TEAM_ID) && Boolean(env.APNS_KEY_P8);
 
+/** Whether a relay identity would stay out of the database in plaintext. */
+const relayIdentityProtected = Boolean(env.PUSH_RELAY_PRIVATE_KEY || env.PUSH_RELAY_IDENTITY_SECRET);
+
+/**
+ * The public relay stands in for an unset `PUSH_RELAY_URL` only on a
+ * production server that can seal its relay identity. Development and tests
+ * never contact it unasked, and a server upgraded without
+ * `PUSH_RELAY_IDENTITY_SECRET` keeps starting as before, with a warning
+ * (`relayNeedsIdentitySecret`) instead of a refusal.
+ */
+const defaultRelayUrl =
+  env.NODE_ENV === "production" && relayIdentityProtected ? DEFAULT_PUSH_RELAY_URL : undefined;
+
+/**
+ * True when the public relay would be used but for a missing
+ * `PUSH_RELAY_IDENTITY_SECRET`: the startup warning and the admin page say so.
+ */
+export const relayNeedsIdentitySecret =
+  env.NODE_ENV === "production" &&
+  env.PUSH_RELAY_URL === undefined &&
+  env.PUSH_RELAY_ENABLED !== false &&
+  !relayIdentityProtected;
+
 export const pushRouting = resolvePushRouting({
   hasApnsCredentials,
   relayEnabled: env.PUSH_RELAY_ENABLED,
-  relayUrl: env.PUSH_RELAY_URL ?? DEFAULT_PUSH_RELAY_URL,
+  relayUrl: env.PUSH_RELAY_URL ?? defaultRelayUrl,
 });
 
 if (
@@ -198,5 +221,10 @@ if (
 if (env.PUSH_RELAY_ENABLED === true && pushRouting.relayUrl === undefined) {
   // Asked for the relay and told nowhere to find it: refuse to start rather
   // than run with every push silently going to the console.
-  throw new Error("PUSH_RELAY_ENABLED is true but PUSH_RELAY_URL is not set.");
+  throw new Error(
+    relayNeedsIdentitySecret
+      ? "PUSH_RELAY_ENABLED is true, but the Jolt relay needs PUSH_RELAY_IDENTITY_SECRET " +
+          "(openssl rand -base64 48) or PUSH_RELAY_PRIVATE_KEY."
+      : "PUSH_RELAY_ENABLED is true but PUSH_RELAY_URL is not set.",
+  );
 }

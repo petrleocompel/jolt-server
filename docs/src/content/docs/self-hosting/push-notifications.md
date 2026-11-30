@@ -25,18 +25,12 @@ The admin overview (`/admin`) shows which of the two the server uses, under
 
 ## The push relay
 
-:::note
-There is no public Jolt push relay yet, so there is no default
-`PUSH_RELAY_URL`. Until there is, you can point the server at a relay you run
-yourself. This page will name the public relay once it exists.
-:::
-
-Set the relay's URL in `.env`, and a secret that keeps the server's relay
-identity sealed in the database (generate it with `openssl rand -base64 48`),
-then recreate the containers:
+The public Jolt push relay runs at `https://relay.joltremote.eu/`, and a
+server in production uses it by default. All it needs is a secret that keeps
+the server's relay identity sealed in the database. Generate it with
+`openssl rand -base64 48`, set it in `.env`, then recreate the containers:
 
 ```dotenv
-PUSH_RELAY_URL=https://relay.example/
 PUSH_RELAY_IDENTITY_SECRET=<openssl rand -base64 48>
 ```
 
@@ -44,8 +38,19 @@ PUSH_RELAY_IDENTITY_SECRET=<openssl rand -base64 48>
 docker compose up -d
 ```
 
-That is all. With a relay URL and no `APNS_*` credentials, the server uses the
-relay on its own. There is nothing to sign up for:
+That is all. With the secret and no `APNS_*` credentials, the server uses the
+relay on its own. Until the secret is set, the server uses no relay, logs a
+warning at startup, and the admin overview says what is missing.
+
+To use another relay, for example one you run yourself (see the
+[jolt-relay repository](https://github.com/petrleocompel/jolt-relay)), set
+`PUSH_RELAY_URL` as well:
+
+```dotenv
+PUSH_RELAY_URL=https://relay.example/
+```
+
+There is nothing to sign up for:
 
 1. The first time the server needs the relay, it generates an Ed25519 key
    pair, stores it in the database sealed with `PUSH_RELAY_IDENTITY_SECRET`,
@@ -70,11 +75,11 @@ What the relay can and cannot see is described in
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| [`PUSH_RELAY_URL`](/jolt-server/self-hosting/configuration/#push_relay_url) | none | The relay's base URL |
+| [`PUSH_RELAY_URL`](/jolt-server/self-hosting/configuration/#push_relay_url) | `https://relay.joltremote.eu/` in production | The relay's base URL |
 | [`PUSH_RELAY_ENABLED`](/jolt-server/self-hosting/configuration/#push_relay_enabled) | unset (automatic) | `true` prefers the relay even with APNs credentials; `false` never contacts it |
 | [`PUSH_RELAY_SERVER_NAME`](/jolt-server/self-hosting/configuration/#push_relay_server_name-push_relay_public_url) | none | Opt-in: a name the relay operator sees |
 | [`PUSH_RELAY_PUBLIC_URL`](/jolt-server/self-hosting/configuration/#push_relay_server_name-push_relay_public_url) | none | Opt-in: your server's address, for the relay operator |
-| [`PUSH_RELAY_IDENTITY_SECRET`](/jolt-server/self-hosting/configuration/#push_relay_identity_secret) | none; required in production | Seals the generated identity in the database. Never change it |
+| [`PUSH_RELAY_IDENTITY_SECRET`](/jolt-server/self-hosting/configuration/#push_relay_identity_secret) | none; production uses the relay only once it is set | Seals the generated identity in the database. Never change it |
 | [`PUSH_RELAY_PRIVATE_KEY`](/jolt-server/self-hosting/configuration/#push_relay_private_key) | generated | The server's identity at the relay, if you want to manage it yourself |
 
 ### Limits

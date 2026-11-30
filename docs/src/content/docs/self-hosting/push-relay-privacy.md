@@ -86,7 +86,8 @@ relay clears what it stored.
   pushes, so a database backup alone does not give it away. Keep `.env` as
   private as the database itself.
 
-If you would rather nothing leave your server, do not set `PUSH_RELAY_URL`:
-the server then never contacts the relay. Pokes still reach an app that is
+If you would rather nothing leave your server, set `PUSH_RELAY_ENABLED=false`:
+the server then never contacts the relay, not even the public one it would
+use by default. Pokes still reach an app that is
 open, and with [your own APNs key](/jolt-server/self-hosting/push-notifications/#your-own-apns-key)
 and your own app build they reach it in the background too.

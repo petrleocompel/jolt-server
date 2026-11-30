@@ -10,7 +10,7 @@ import { requireAdminOrRedirect, requireUserOrRedirect } from "#/server/session.
 import { listAllDevices } from "#/services/devices";
 import { statusBreakdown } from "#/services/pokes";
 import { sendTestPush } from "#/services/push-test";
-import { pushRouting } from "#/env";
+import { pushRouting, relayNeedsIdentitySecret } from "#/env";
 import { relayClient } from "#/push";
 import { automationConsentPolicy, setAutomationConsentRequired } from "#/services/settings";
 
@@ -31,6 +31,8 @@ async function pushOverview() {
   return {
     mode: pushRouting.transport === "none" ? ("console" as const) : pushRouting.transport,
     relay: client ? await client.status() : null,
+    /** The Jolt relay is one secret away: say which, rather than "not configured". */
+    relayNeedsIdentitySecret,
   };
 }
 

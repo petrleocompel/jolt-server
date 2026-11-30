@@ -83,7 +83,9 @@ See the [configuration reference](/jolt-server/self-hosting/configuration/).
 
 Push is not configured, or not reaching the container. The admin dashboard
 shows "Push is not configured" and the logs contain `[push]` lines from the
-console sender. Set `PUSH_RELAY_URL`, or, for your own app build, all three of
+console sender. Set `PUSH_RELAY_IDENTITY_SECRET` to use the Jolt push relay
+(a startup warning names it when it is the only thing missing), or, for your
+own app build, all three of
 `APNS_KEY_ID`, `APNS_TEAM_ID` and `APNS_KEY_P8`, then `docker compose up -d`.
 See [Push notifications](/jolt-server/self-hosting/push-notifications/).
 

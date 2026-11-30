@@ -37,11 +37,11 @@ excludes both.
 | [`APNS_KEY_P8`](#apns_key_id-apns_team_id-apns_key_p8)         | No                   | empty                       | Server                            |
 | [`APNS_BUNDLE_ID`](#apns_bundle_id)                            | No                   | `cz.peelco.jolt`            | Server                            |
 | [`APNS_ENV`](#apns_env)                                        | No                   | see entry                   | Server                            |
-| [`PUSH_RELAY_URL`](#push_relay_url)                            | No                   | none                        | Server                            |
+| [`PUSH_RELAY_URL`](#push_relay_url)                            | No                   | the Jolt relay, in production | Server                          |
 | [`PUSH_RELAY_ENABLED`](#push_relay_enabled)                    | No                   | unset (automatic)           | Server                            |
 | [`PUSH_RELAY_SERVER_NAME`](#push_relay_server_name-push_relay_public_url) | No        | none                        | Server                            |
 | [`PUSH_RELAY_PUBLIC_URL`](#push_relay_server_name-push_relay_public_url)  | No        | none                        | Server                            |
-| [`PUSH_RELAY_IDENTITY_SECRET`](#push_relay_identity_secret)    | With the relay, in production | none               | Server                            |
+| [`PUSH_RELAY_IDENTITY_SECRET`](#push_relay_identity_secret)    | For the relay, in production | none                | Server                            |
 | [`PUSH_RELAY_PRIVATE_KEY`](#push_relay_private_key)            | No                   | generated, in the database  | Server                            |
 | [`PUSH_TIME_ZONE`](#push_time_zone)                            | No                   | `UTC`                       | Server                            |
 | [`SENTRY_DSN`](#sentry_dsn)                                    | No                   | empty                       | Server                            |
@@ -208,7 +208,10 @@ See [Push notifications](/jolt-server/self-hosting/push-notifications/) for
 how the two ways of delivering pushes compare, and how to get APNs
 credentials from Apple.
 
-Which way the server delivers is decided at startup:
+Which way the server delivers is decided at startup. In production,
+`PUSH_RELAY_URL` counts as set to the public Jolt relay when it is unset and
+[`PUSH_RELAY_IDENTITY_SECRET`](#push_relay_identity_secret) or
+[`PUSH_RELAY_PRIVATE_KEY`](#push_relay_private_key) is:
 
 | APNs credentials | `PUSH_RELAY_URL` | `PUSH_RELAY_ENABLED` | Apps register with | Devices already on the relay |
 | --- | --- | --- | --- | --- |
@@ -223,11 +226,14 @@ Which way the server delivers is decided at startup:
 
 ### `PUSH_RELAY_URL`
 
-The base URL of the Jolt push relay, for example `https://relay.example/`.
-There is no public relay yet, so there is no default: until it has an address,
-the relay is only used when you set this. With a URL and no APNs credentials,
-the server uses the relay on its own. Production requires `https`; plain
-`http` is allowed only in development and test.
+The base URL of the push relay. Unset, a server in production uses the
+public Jolt relay, `https://relay.joltremote.eu/`, once
+[`PUSH_RELAY_IDENTITY_SECRET`](#push_relay_identity_secret) or
+[`PUSH_RELAY_PRIVATE_KEY`](#push_relay_private_key) is set. Development and
+test never contact a relay unless you set this. Set it only for another relay,
+such as one you run yourself. With a relay and no APNs credentials, the server
+uses the relay on its own. Production requires `https`; plain `http` is
+allowed only in development and test.
 
 ```dotenv
 PUSH_RELAY_URL=https://relay.example/
@@ -264,11 +270,13 @@ your server at the relay. At least 32 characters:
 openssl rand -base64 48
 ```
 
-- **Required in production** whenever the server may contact the relay (a
-  relay URL is known and `PUSH_RELAY_ENABLED` is not `false`), unless
+- **Needed in production** for the relay, unless
   [`PUSH_RELAY_PRIVATE_KEY`](#push_relay_private_key) is set. Without either,
-  the server refuses to start. Outside production it is optional, and the
-  identity is then stored unsealed.
+  the server does not use the public Jolt relay: it starts, logs a warning,
+  and the admin overview names this variable. With `PUSH_RELAY_URL` set
+  explicitly, or `PUSH_RELAY_ENABLED=true`, it refuses to start instead.
+  Outside production it is optional, and the identity is then stored
+  unsealed.
 - **Never change it.** A different value cannot open the stored identity, and
   the server refuses to replace it with a new one, since a new identity means
   every phone has to register again. Keep it with the rest of `.env`; see

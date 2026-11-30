@@ -69,7 +69,7 @@ points at it with ports 80 and 443 open.
 mkdir jolt && cd jolt
 curl -fsSLO https://raw.githubusercontent.com/petrleocompel/jolt-server/main/compose.yaml
 curl -fsSL -o .env https://raw.githubusercontent.com/petrleocompel/jolt-server/main/.env.example
-# edit .env: APP_HOST, BETTER_AUTH_SECRET, POSTGRES_PASSWORD
+# edit .env: APP_HOST, BETTER_AUTH_SECRET, POSTGRES_PASSWORD, PUSH_RELAY_IDENTITY_SECRET
 docker compose up -d
 ```
 

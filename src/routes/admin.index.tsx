@@ -38,9 +38,17 @@ function AdminOverview() {
       {push.mode === "console" && (
         <div className="rounded-lg border border-dashed border-muted-foreground/30 bg-muted/40 p-4 text-sm">
           <strong>Push is not configured.</strong> Pokes are recorded and logged by
-          ConsolePushSender, but nothing reaches a device. Set <code>PUSH_RELAY_URL</code> to
-          deliver through the push relay, or <code>APNS_KEY_ID</code>, <code>APNS_TEAM_ID</code>{" "}
-          and <code>APNS_KEY_P8</code> for your own build of the app.
+          ConsolePushSender, but nothing reaches a device.{" "}
+          {push.relayNeedsIdentitySecret ? (
+            <>
+              Set <code>PUSH_RELAY_IDENTITY_SECRET</code> (<code>openssl rand -base64 48</code>) to
+              deliver through the Jolt push relay
+            </>
+          ) : (
+            <>Set <code>PUSH_RELAY_URL</code> to deliver through a push relay</>
+          )}
+          , or <code>APNS_KEY_ID</code>, <code>APNS_TEAM_ID</code> and <code>APNS_KEY_P8</code> for
+          your own build of the app.
         </div>
       )}
 

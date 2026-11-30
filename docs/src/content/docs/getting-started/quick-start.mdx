@@ -32,18 +32,20 @@ and 443 reachable from the internet.
 
 2. **Edit `.env`**
 
-   Three values matter for a first start:
+   Four values matter for a first start:
 
    | Variable             | What to put there                                                                                   |
    | -------------------- | --------------------------------------------------------------------------------------------------- |
    | `APP_HOST`           | Your domain, for example `jolt.example.com`. No scheme.                                             |
    | `BETTER_AUTH_SECRET` | Generate with `openssl rand -base64 48`. It must be at least 32 characters. Rotating it logs everyone out. |
    | `POSTGRES_PASSWORD`  | Anything long. The database is only reachable inside the compose network.                           |
+   | `PUSH_RELAY_IDENTITY_SECRET` | Generate with `openssl rand -base64 48`. With it, pokes reach the official app through the Jolt push relay. Never change it. |
 
-   Leave the `APNS_*` values blank for now. Without them the server logs the
-   pushes it would have sent, and everything else works. See
-   [Push notifications](/jolt-server/self-hosting/push-notifications/) when you
-   want pokes to reach a backgrounded phone.
+   Leave the `APNS_*` values blank. With `PUSH_RELAY_IDENTITY_SECRET` set, the
+   server delivers pushes through the public Jolt push relay; without it, the
+   server logs the pushes it would have sent, and everything else works. See
+   [Push notifications](/jolt-server/self-hosting/push-notifications/) for how
+   the relay works and what it can see.
 
    `.env.example` also contains values that only matter for development, such
    as `DATABASE_URL` and `NODE_ENV`. `compose.yaml` ignores them: the containers
